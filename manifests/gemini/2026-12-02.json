@@ -1,0 +1,25 @@
+{
+  "run_id": "2026-12-02",
+  "instrument_version": "v1.0.0",
+  "generated_at": "2026-12-02T05:14:16.660294+00:00",
+  "roster": [
+    "gemini-3.5-flash-lite"
+  ],
+  "draws": 5,
+  "questions": 19,
+  "canaries_included": true,
+  "records_this_run": 95,
+  "records_today": 95,
+  "target_today": 95,
+  "coverage": 1.0,
+  "outcomes_this_run": {
+    "answered": 95
+  },
+  "calls": 95,
+  "duration_s": 402,
+  "actions_minutes": 6.7,
+  "bytes_written": 169712,
+  "file_sha256": "b4843dca66e8eeac8d83fcd9378561123bc9b818d21d5fbb57ca0ce969871ce9",
+  "cost_usd": 0.0,
+  "file": "2026-12-02.json"
+}
