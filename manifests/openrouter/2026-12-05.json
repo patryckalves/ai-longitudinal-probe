@@ -1,0 +1,29 @@
+{
+  "run_id": "2026-12-05",
+  "instrument_version": "v1.0.0",
+  "generated_at": "2026-12-05T04:41:57.516753+00:00",
+  "roster": [
+    "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "cohere/north-mini-code:free",
+    "dots-studio/dots-3-note-preview:free"
+  ],
+  "draws": 5,
+  "questions": 19,
+  "canaries_included": true,
+  "records_this_run": 380,
+  "records_today": 380,
+  "target_today": 380,
+  "coverage": 1.0,
+  "outcomes_this_run": {
+    "answered": 190,
+    "rejected": 190
+  },
+  "calls": 380,
+  "duration_s": 2493,
+  "actions_minutes": 41.6,
+  "bytes_written": 702103,
+  "file_sha256": "a87d2a618d0c40c600e7a93f304a05b0240e3d6a1b6cb5d8ff2f63007007444e",
+  "cost_usd": 0.0,
+  "file": "2026-12-05.json"
+}
