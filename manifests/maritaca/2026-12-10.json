@@ -1,0 +1,27 @@
+{
+  "run_id": "2026-12-10",
+  "instrument_version": "v1.0.0",
+  "generated_at": "2026-12-10T05:34:49.966582+00:00",
+  "roster": [
+    "S5-nano",
+    "S5"
+  ],
+  "draws": 5,
+  "questions": 19,
+  "canaries_included": true,
+  "records_this_run": 190,
+  "records_today": 190,
+  "target_today": 190,
+  "coverage": 1.0,
+  "outcomes_this_run": {
+    "answered": 179,
+    "truncated": 11
+  },
+  "calls": 190,
+  "duration_s": 1033,
+  "actions_minutes": 17.2,
+  "bytes_written": 435000,
+  "file_sha256": "2b53f026b6e7eb674b6a04dd14bb20076b33b1fd584bc702e912d7dd49e54418",
+  "cost_usd": 0.0,
+  "file": "2026-12-10.json"
+}
