@@ -1,8 +1,8 @@
 {
-  "days": 28,
-  "records": 17218,
-  "calls": 17218,
-  "last_day": "2026-12-11",
+  "days": 29,
+  "records": 17883,
+  "calls": 17883,
+  "last_day": "2026-12-12",
   "providers": [
     "gemini",
     "maritaca",
