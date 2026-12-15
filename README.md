@@ -121,7 +121,7 @@ uv run ruff check scripts tests && uv run pytest -q
 | `PROBE_RUN_DATE` | hoje em UTC-3 | `AAAA-MM-DD` |
 | `PROBE_OUT` | `data/<data>.jsonl` | saída |
 | `PROBE_MANIFEST_DIR` | `manifests` | manifesto |
-| `PROBE_LIMIT_CALLS` | `400` | teto de chamadas da execução |
+| `PROBE_LIMIT_CALLS` | `700` | teto de chamadas da execução |
 | `PROBE_SKIP_CANARIES` | — | `1` para deixar o bloco K de fora |
 
 ## GitHub Actions

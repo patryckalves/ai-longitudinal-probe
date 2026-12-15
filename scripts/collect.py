@@ -17,7 +17,7 @@ Environment:
     PROBE_RUN_DATE: Run date as ``YYYY-MM-DD``. Defaults to today in UTC-3.
     PROBE_OUT: Output JSONL path. Defaults to ``data/<run_id>.jsonl``.
     PROBE_MANIFEST_DIR: Manifest directory. Defaults to ``manifests``.
-    PROBE_LIMIT_CALLS: Hard ceiling of calls per run. Defaults to ``400``.
+    PROBE_LIMIT_CALLS: Hard ceiling of calls per run. Defaults to ``700``.
     PROBE_SKIP_CANARIES: ``1`` to leave block K out of the run.
 
 Notes:
@@ -41,6 +41,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections import deque
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Deque, Dict, List, Optional, Set, Tuple
 
@@ -63,12 +64,16 @@ RETRIES = 2
 RETRY_BACKOFF_S = (20, 40)
 BREAKER_WINDOW = 6
 BREAKER_THRESHOLD = 5
+BREAKER_NOT_FOUND_THRESHOLD = 2
 
 ROSTER = [
-    "baidu/ernie-5.5-flash-preview:free",
-    "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "cohere/north-mini-code:free",
-    "dots-studio/dots-3-note-preview:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",  # Nvidia (já no pool, 550B/55B)
+    "google/gemma-4-31b-it:free",              # Google AI Studio (30,7B denso)
+    "meta/muse-ember-1.1:free",                # Google Vertex + Meta (sazonal)
+    "nvidia/nemotron-3.5-lightning:free",      # Nvidia (par compacto, 30B/3B nvfp4)
+    "liquid/lfm-3-1.7b:free",                  # Liquid (1,7B reasoning, sazonal)
+    "google/gemma-4-26b-a4b-it:free",          # Google AI Studio (par MoE 25,2B/3,8B)
+    "recursive/flint-v1.1:free",               # Recursive (39,8B/2,5B bf16, sazonal)
 ]
 
 Cell = Tuple[str, str, str, int]
@@ -92,6 +97,26 @@ def _stop_signal(signum, frame) -> None:
     raise _StopRequested()
 
 
+@dataclass
+class BreakerState:
+    """Per-model circuit-breaker sliding window and consecutive-404 counter."""
+
+    history: Deque[int] = field(default_factory=lambda: deque(maxlen=BREAKER_WINDOW))
+    not_found_streak: int = 0
+
+
+def _is_not_found(result: dict) -> bool:
+    """Return whether a call failed with HTTP 404 (missing or retired model).
+
+    Args:
+        result: Payload returned by :func:`call_model`.
+
+    Returns:
+        ``True`` when the response status is ``404``.
+    """
+    return result.get("http_status") == 404
+
+
 def _is_breaker_failure(result: dict) -> bool:
     """Return whether a call result counts toward tripping the circuit breaker.
 
@@ -99,27 +124,47 @@ def _is_breaker_failure(result: dict) -> bool:
         result: Payload returned by :func:`call_model`.
 
     Returns:
-        ``True`` for provider unavailability (429/5xx) or hard wall-clock timeouts.
+        ``True`` for provider unavailability (429/5xx), missing model (404),
+        or hard wall-clock timeouts.
     """
     error = str(result.get("error_type") or "")
     return (
         result.get("outcome") == Outcome.UNAVAILABLE
+        or _is_not_found(result)
         or error.startswith("hard_timeout_")
     )
 
 
-def update_breaker(history: Deque[int], result: dict) -> bool:
-    """Update a model's sliding failure window and check if the breaker trips.
+def update_breaker(state: BreakerState, result: dict) -> bool:
+    """Update a model's failure state and check whether the breaker trips.
+
+    Trips either when the moving window has at least ``BREAKER_THRESHOLD``
+    failures or when the model hits ``BREAKER_NOT_FOUND_THRESHOLD``
+    consecutive HTTP 404 responses.
 
     Args:
-        history: Bounded deque of recent call failure indicators (1 or 0).
+        state: Mutable circuit-breaker state for one model.
         result: Payload returned by :func:`call_model`.
 
     Returns:
-        ``True`` when the moving window has at least ``BREAKER_THRESHOLD`` failures.
+        ``True`` when the circuit breaker should open.
     """
-    history.append(1 if _is_breaker_failure(result) else 0)
-    return sum(history) >= BREAKER_THRESHOLD
+    state.history.append(1 if _is_breaker_failure(result) else 0)
+    if _is_not_found(result):
+        state.not_found_streak += 1
+    else:
+        state.not_found_streak = 0
+    return (
+        sum(state.history) >= BREAKER_THRESHOLD
+        or state.not_found_streak >= BREAKER_NOT_FOUND_THRESHOLD
+    )
+
+
+def _breaker_reason(state: BreakerState) -> str:
+    """Format a short explanation for why a model's circuit breaker opened."""
+    if state.not_found_streak >= BREAKER_NOT_FOUND_THRESHOLD:
+        return f"{state.not_found_streak} consecutive HTTP 404s"
+    return f"{sum(state.history)}/{len(state.history)} recent failures"
 
 
 def today_brt() -> str:
@@ -547,7 +592,7 @@ def main() -> int:
     manifest_dir = pathlib.Path(
         os.environ.get("PROBE_MANIFEST_DIR") or ROOT / "manifests"
     )
-    limit = int(os.environ.get("PROBE_LIMIT_CALLS", "400"))
+    limit = int(os.environ.get("PROBE_LIMIT_CALLS", "700"))
     models = [
         model.strip()
         for model in (os.environ.get("PROBE_MODELS") or ",".join(ROSTER)).split(",")
@@ -581,9 +626,7 @@ def main() -> int:
     count = 0
     stop = False
     outcomes: Dict[str, int] = {}
-    breaker_history: Dict[str, Deque[int]] = {
-        model: deque(maxlen=BREAKER_WINDOW) for model in models
-    }
+    breakers: Dict[str, BreakerState] = {model: BreakerState() for model in models}
     tripped: Set[str] = set()
 
     prev_sigterm = signal.getsignal(signal.SIGTERM)
@@ -612,12 +655,12 @@ def main() -> int:
                                 stop = True
                                 break
                             result = call_model(key, model, question.text)
-                            if update_breaker(breaker_history[model], result):
+                            state = breakers[model]
+                            if update_breaker(state, result):
                                 tripped.add(model)
                                 print(
                                     f"circuit breaker opened for {model} "
-                                    f"({sum(breaker_history[model])}/"
-                                    f"{len(breaker_history[model])} recent failures)",
+                                    f"({_breaker_reason(state)})",
                                     flush=True,
                                 )
                         record = build_record(
