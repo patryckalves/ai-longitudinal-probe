@@ -1,0 +1,33 @@
+{
+  "run_id": "2026-12-15",
+  "instrument_version": "v1.0.0",
+  "generated_at": "2026-12-15T06:07:05.630055+00:00",
+  "roster": [
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "google/gemma-4-31b-it:free",
+    "meta/muse-ember-1.1:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "liquid/lfm-3-1.7b:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "recursive/flint-v1.1:free"
+  ],
+  "draws": 5,
+  "questions": 19,
+  "canaries_included": true,
+  "records_this_run": 665,
+  "records_today": 665,
+  "target_today": 665,
+  "coverage": 1.0,
+  "outcomes_this_run": {
+    "answered": 468,
+    "unavailable": 190,
+    "truncated": 7
+  },
+  "calls": 665,
+  "duration_s": 7569,
+  "actions_minutes": 126.2,
+  "bytes_written": 1699379,
+  "file_sha256": "f9ac9a6d45439eb173269bbbcc815bdc5e6c3391fd7e7113c4cb333d60bfa790",
+  "cost_usd": 0.0,
+  "file": "2026-12-15.json"
+}
