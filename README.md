@@ -63,11 +63,11 @@ Três projetos medem comportamento de modelo ao longo do tempo e são a referên
 |---|---|---|
 | **Ask Me Twice** — Internet Archive + UC Berkeley, [JCDL 2026](https://doi.org/10.1145/3805696.3848492) | 267.706 respostas · 130 perguntas · 42 modelos · 62 dias | **não** (declara) |
 | **LLM Election Observatory** — MIT, [llmelectionobservatory.org](https://www.llmelectionobservatory.org/) | 7 modelos · coleta a cada poucos dias · 2026 | **não** (temperatura default) |
-| **LLMeval-Fair** — [arXiv 2508.05452](https://arxiv.org/abs/2508.05452) | 30 meses · ~60 modelos · 180k pontos | **não** (3 runs reamostram o banco) |
+| **LLMEval-Fair** — [arXiv 2508.05452](https://arxiv.org/abs/2508.05452) | 30 meses · ~60 modelos · 180k pontos | **não** (3 runs reamostram o banco) |
 
 As três repetem a medição ao longo do tempo. Nenhuma repete a mesma célula no mesmo dia: o Ask Me Twice
 declara no paper que registra uma resposta por célula em vez de réplicas intradiárias; o LLM Election
-Observatory escolhe a temperatura default por realismo; o LLMeval-Fair faz três runs, mas reamostrando o
+Observatory escolhe a temperatura default por realismo; o LLMEval-Fair faz três runs, mas reamostrando o
 conjunto de questões, não a mesma pergunta.
 
 A diferença importa porque a série sozinha não separa **mudança** de **azar amostral**. Sem repetir a

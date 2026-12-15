@@ -44,6 +44,6 @@ derivada dele. Nenhum sistema de IA é autor ou coautor deste repositório.
 
 ## Referências normativas
 
-- **COPE** — *Authorship and AI tools*, Committee on Publication Ethics, 2023.
-- **CNPq** — *Diretrizes de Integridade Científica*, Portaria nº 2.664/2026.
-- **STM Association** — *Global Reporting Standard for AI Disclosure in Research*.
+- **COPE** — [*Authorship and AI tools*](https://publicationethics.org/guidance/cope-position/authorship-and-ai-tools), Committee on Publication Ethics, 2023 ([DOI: 10.24318/cCVRZBms](https://doi.org/10.24318/cCVRZBms)).
+- **CNPq** — [*Política de Integridade na Atividade Científica*](https://www.in.gov.br/web/dou/-/portaria-cnpq-n-2.664-de-6-de-marco-de-2026-691779232), Portaria CNPq nº 2.664, de 6 de março de 2026 (DOU, 11/03/2026).
+- **STM Association** — [*Global Reporting Standard for AI Disclosure in Research*](https://stm-assoc.org/ai-disclosure-in-research-towards-a-global-reporting-standard/) (a partir de [*Recommendations for a Classification of AI Use in Academic Manuscript Preparation*](https://stm-assoc.org/document/recommendations-for-a-classification-of-ai-use-in-academic-manuscript-preparation/), 2025).
