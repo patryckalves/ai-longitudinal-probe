@@ -4,7 +4,6 @@ import io
 import json
 import subprocess
 import urllib.error
-from collections import deque
 
 import collect
 import pytest
@@ -299,15 +298,28 @@ def test_summarize_run_file_and_write_manifest(tmp_path):
 
 
 def test_update_breaker_trips_on_five_of_six_failures():
-    history = deque(maxlen=collect.BREAKER_WINDOW)
+    state = collect.BreakerState()
     timeout_res = collect._empty_result(Outcome.NOT_EVALUATED, "hard_timeout_120s", None, 120000)
     unavail_res = collect._empty_result(Outcome.UNAVAILABLE, "http_503: overloaded", 503, 1000)
     ok_res = _result()
 
     for _ in range(4):
-        assert not collect.update_breaker(history, timeout_res)
-    assert not collect.update_breaker(history, ok_res)
-    assert collect.update_breaker(history, unavail_res)
+        assert not collect.update_breaker(state, timeout_res)
+    assert not collect.update_breaker(state, ok_res)
+    assert collect.update_breaker(state, unavail_res)
+
+
+def test_update_breaker_trips_fast_on_consecutive_404():
+    state = collect.BreakerState()
+    not_found = collect._empty_result(Outcome.REJECTED, "http_404: missing", 404, 150)
+    ok_res = _result()
+
+    assert not collect.update_breaker(state, not_found)
+    assert not collect.update_breaker(state, ok_res)
+    assert state.not_found_streak == 0
+
+    assert not collect.update_breaker(state, not_found)
+    assert collect.update_breaker(state, not_found)
 
 
 def test_main_circuit_breaker_isolates_failing_model(tmp_path, monkeypatch):
@@ -371,6 +383,65 @@ def test_main_circuit_breaker_isolates_failing_model(tmp_path, monkeypatch):
     manifest = json.loads((manifest_dir / "2026-11-15.json").read_text(encoding="utf-8"))
     assert manifest["records_today"] == 18
     assert manifest["coverage"] == 1.0
+
+
+def test_main_circuit_breaker_fast_fails_on_404(tmp_path, monkeypatch):
+    q_file = tmp_path / "questions.jsonl"
+    questions = [
+        Question(
+            slug=f"q-{i}",
+            block="F",
+            version="v1.0.0",
+            active_since="2026-11-13",
+            text=f"Pergunta {i}?",
+        )
+        for i in range(1, 4)
+    ]
+    q_file.write_text(
+        "\n".join(q.model_dump_json() for q in questions) + "\n", encoding="utf-8"
+    )
+    out_file = tmp_path / "data" / "2026-12-14.jsonl"
+    manifest_dir = tmp_path / "manifests"
+
+    monkeypatch.setenv("PROBE_API_KEY", "test-key")
+    monkeypatch.setenv("PROBE_RUN_DATE", "2026-12-14")
+    monkeypatch.setenv("PROBE_OUT", str(out_file))
+    monkeypatch.setenv("PROBE_MANIFEST_DIR", str(manifest_dir))
+    monkeypatch.setenv("PROBE_MODELS", "vendor/good:free,vendor/gone:free")
+    monkeypatch.setattr(collect, "QUESTIONS", q_file)
+    monkeypatch.setattr(collect, "DRAWS", 3)
+    monkeypatch.setattr(collect.time, "sleep", lambda s: None)
+
+    calls = {"good": 0, "gone": 0}
+
+    def fake_call(key, model, text):
+        if model == "vendor/gone:free":
+            calls["gone"] += 1
+            return collect._empty_result(
+                Outcome.REJECTED, "http_404: model removed", 404, 110
+            )
+        calls["good"] += 1
+        return _result(
+            text="Resposta válida.",
+            outcome=Outcome.ANSWERED,
+            http=200,
+            finish="stop",
+        )
+
+    monkeypatch.setattr(collect, "call_model", fake_call)
+    assert collect.main() == 0
+
+    assert calls["good"] == 9
+    assert calls["gone"] == collect.BREAKER_NOT_FOUND_THRESHOLD
+
+    records = [json.loads(line) for line in out_file.read_text(encoding="utf-8").splitlines()]
+    gone_records = [r for r in records if r["model_id"] == "vendor/gone:free"]
+    assert len(gone_records) == 9
+    rejected = [r for r in gone_records if r["outcome"] == "rejected"]
+    skipped = [r for r in gone_records if r["error_type"] == "circuit_breaker_open"]
+    assert len(rejected) == 2
+    assert len(skipped) == 7
+    assert all(r["outcome"] == "unavailable" for r in skipped)
 
 
 def test_main_writes_manifest_on_stop_signal(tmp_path, monkeypatch):

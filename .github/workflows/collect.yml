@@ -30,12 +30,12 @@ permissions:
 
 env:
   PROBE_DRAWS: "5"
-  PROBE_LIMIT_CALLS: "400"
+  PROBE_LIMIT_CALLS: "700"
 
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
