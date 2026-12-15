@@ -54,6 +54,8 @@ jobs:
             api_key_secret: MARITACA_API_KEY
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Check provider gate
         id: gate
@@ -135,6 +137,8 @@ jobs:
       BUCKET_NAME: ${{ vars.BUCKET_NAME }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Download collected artifacts
         uses: actions/download-artifact@v4
@@ -146,9 +150,17 @@ jobs:
       - name: Publish raw artifacts to R2 (if configured)
         if: env.BUCKET_API_KEY != '' && env.BUCKET_ACCOUNT_ID != '' && env.BUCKET_NAME != ''
         run: |
+          FORCE="${{ inputs.force || false }}"
           if [ -d _collected/data ]; then
             for f in _collected/data/*.jsonl; do
               [ -f "$f" ] || continue
+              base=$(basename "$f" .jsonl)
+              day="${base:0:10}"
+              provider="${base:11}"
+              if [ "${FORCE}" != "true" ] && [ -f "manifests/${provider}/${day}.json" ]; then
+                echo "::notice::skipping R2 upload for ${base}.jsonl — manifests/${provider}/${day}.json already exists"
+                continue
+              fi
               key="raw/$(basename "$f")"
               echo "uploading $key"
               curl --fail-with-body -sS -X PUT \
