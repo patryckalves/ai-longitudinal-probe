@@ -67,12 +67,12 @@ BREAKER_THRESHOLD = 5
 BREAKER_NOT_FOUND_THRESHOLD = 2
 
 ROSTER = [
-    "nvidia/nemotron-3-ultra-550b-a55b:free",  # Nvidia (já no pool, 550B/55B)
-    "google/gemma-4-31b-it:free",              # Google AI Studio (30,7B denso)
-    "meta/muse-ember-1.1:free",                # Google Vertex + Meta (sazonal)
+    "nvidia/nemotron-3-ultra-550b-a55b:free",  # Nvidia (550B/55B)
+    "z-ai/glm-5.3:free",                       # Z.ai (reasoning, 1M ctx)
+    "prime-intellect/intellect-4:free",        # Prime Intellect (MoE 284B/13B, DeepSeek-V4-Flash)
     "nvidia/nemotron-3.5-lightning:free",      # Nvidia (par compacto, 30B/3B nvfp4)
     "liquid/lfm-3-1.7b:free",                  # Liquid (1,7B reasoning, sazonal)
-    "google/gemma-4-26b-a4b-it:free",          # Google AI Studio (par MoE 25,2B/3,8B)
+    "particle-ai/particle-1:free",             # Particle AI (reasoning, base DeepSeek V4.1 Flash)
     "recursive/flint-v1.1:free",               # Recursive (39,8B/2,5B bf16, sazonal)
 ]
 
